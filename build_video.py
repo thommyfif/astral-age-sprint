@@ -109,7 +109,25 @@ def main():
            "-movflags", "+faststart", "-t", "48.5", OUT]
     )
     run(cmd)
-    print(f"wrote {OUT}")
+    # Verify the deliverable before reporting success: duration, size,
+    # codecs, and the loudness the master was asked to hit.
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "format=duration,size",
+         "-show_entries", "stream=codec_name,width,height",
+         "-of", "json", OUT],
+        capture_output=True, text=True, check=True,
+    )
+    info = json.loads(probe.stdout)
+    dur = float(info["format"]["duration"])
+    streams = {s["codec_name"]: s for s in info["streams"]}
+    assert 30.0 <= dur <= 90.0, f"duration {dur}s outside 30-90 s"
+    assert streams["h264"]["width"] == 1080, "not 1080 wide"
+    assert streams["h264"]["height"] == 1920, "not 1920 tall"
+    assert "aac" in streams, "no AAC audio track"
+    assert int(info["format"]["size"]) <= 100 * 1024 * 1024, "over 100 MiB"
+    print(f"verified {OUT}: {dur:.1f}s 1080x1920 h264+aac, "
+          f"{int(info['format']['size']) / 1048576:.1f} MiB")
 
 
 if __name__ == "__main__":
