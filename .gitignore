@@ -1,0 +1,5 @@
+# Keyframe sampling stills: used to build keyframes.jpg, never committed.
+still-*.png
+# Bundle output lives outside the entry; never commit it by accident.
+transcripts.tar.gz
+__pycache__/
